@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f5132" />
+  <title>نور آدم — Noor Adam</title>
+  <style>
+    :root {
+      --bg: #f4f7f5;
+      --card: #ffffff;
+      --primary: #0f5132;
+      --primary-2: #198754;
+      --text: #111827;
+      --muted: #4b5563;
+      --border: #d1d5db;
+      --accent: #e9f5ee;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 84px;
+    }
+    header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-2));
+      color: #fff;
+      padding: 18px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 2px 10px rgba(0,0,0,.12);
+    }
+    header h1 { margin: 0; font-size: 1.35rem; }
+    header p { margin: 4px 0 0; font-size: .9rem; opacity: .92; }
+
+    main { max-width: 900px; margin: 16px auto; padding: 0 14px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 2px 6px rgba(0,0,0,.04);
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    select, input, button {
+      font-family: inherit;
+      font-size: 1rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+    }
+    button {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button.secondary { background: #e5e7eb; color: var(--text); }
+    button:active { transform: scale(.99); }
+
+    .prayer-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .prayer-box {
+      background: var(--accent);
+      border: 1px solid #b7e4c7;
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+    .prayer-box .name { font-weight: 700; color: var(--primary); }
+    .prayer-box .time { font-size: 1.25rem; margin-top: 4px; font-weight: 800; }
+
+    .quran-text {
+      font-size: 1.8rem;
+      line-height: 2.6;
+      background: #fcfdfb;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-top: 12px;
+      text-align: justify;
+    }
+    .dhikr-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 10px;
+      background: #fff;
+    }
+    .dhikr-count {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .badge {
+      background: var(--accent);
+      color: var(--primary);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: .9rem;
+    }
+    .muted { color: var(--muted); font-size: .92rem; }
+    .hidden { display: none; }
+
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      z-index: 30;
+    }
+    nav.bottom-nav button {
+      background: transparent;
+      color: var(--muted);
+      border-radius: 0;
+      padding: 12px 6px;
+      font-size: .95rem;
+    }
+    nav.bottom-nav button.active {
+      color: var(--primary);
+      background: var(--accent);
+      font-weight: 800;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>نور آدم — Noor Adam</h1>
+    <p id="headerSubtitle">مواقيت الصلاة • القرآن الكريم (114 سورة) • الأذكار</p>
+  </header>
+
+  <main>
+    <!-- تبويب الصلاة -->
+    <section id="tab-prayer">
+      <div class="card">
+        <div class="row">
+          <label for="citySelect"><strong>المدينة / الإقليم:</strong></label>
+          <select id="citySelect"></select>
+          <button id="gpsBtn" type="button">تحديد موقعي (GPS)</button>
+        </div>
+        <p class="muted" id="locationStatus">المصدر: AlAdhan API (مواقيت المغرب)</p>
+        <div class="prayer-grid" id="prayerGrid"></div>
+      </div>
+
+      <div class="card">
+        <h3>صوت الأذان (مخصص أو مرفوع)</h3>
+        <div class="row">
+          <input type="file" id="adhanFile" accept="audio/*" />
+          <button type="button" id="testAdhanBtn">تجربة الأذان</button>
+          <button type="button" class="secondary" id="stopAdhanBtn">إيقاف</button>
+        </div>
+        <p class="muted" id="adhanStatus">يمكنك اختيار ملف صوتي للأذان من هاتفك (يُحفظ مؤقتاً في الجلسة).</p>
+        <audio id="adhanAudio" controls style="width:100%; margin-top:10px;"></audio>
+      </div>
+    </section>
+
+    <!-- تبويب القرآن -->
+    <section id="tab-quran" class="hidden">
+      <div class="card">
+        <div class="row">
+          <select id="surahSelect" style="flex:1; min-width:200px;"></select>
+          <button type="button" class="secondary" id="prevSurahBtn">السابقة</button>
+          <button type="button" class="secondary" id="nextSurahBtn">التالية</button>
+          <button type="button" class="secondary" id="fontSmallerBtn">A-</button>
+          <button type="button" class="secondary" id="fontBiggerBtn">A+</button>
+        </div>
+        <div id="quranStatus" class="muted" style="margin-top:8px;">اختر سورة للقراءة.</div>
+        <div id="quranText" class="quran-text">جاري التحميل...</div>
+      </div>
+    </section>
+
+    <!-- تبويب الأذكار -->
+    <section id="tab-dhikr" class="hidden">
+      <div class="card">
+        <div class="row">
+          <button type="button" id="dhikrMorningBtn">أذكار الصباح</button>
+          <button type="button" class="secondary" id="dhikrEveningBtn">أذكار المساء</button>
+          <button type="button" class="secondary" id="dhikrPrayerBtn">بعد الصلاة</button>
+        </div>
+      </div>
+      <div id="dhikrList"></div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button type="button" class="active" data-tab="prayer">الصلاة</button>
+    <button type="button" data-tab="quran">القرآن</button>
+    <button type="button" data-tab="dhikr">الأذكار</button>
+  </nav>
+
+  <script>
+    // 1) التنقل بين التبويبات
+    const tabs = document.querySelectorAll('nav.bottom-nav button');
+    const sections = {
+      prayer
