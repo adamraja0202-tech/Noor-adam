@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" translate="no">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="google" content="notranslate" />
+  <meta name="theme-color" content="#0f5132" />
+  <title>نور آدم — Noor Adam</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: #f4f7f5;
+      color: #1b2420;
+      padding-bottom: 84px;
+    }
+    header {
+      background: linear-gradient(135deg, #0f5132, #198754);
+      color: #fff;
+      padding: 18px 16px;
+      text-align: center;
+    }
+    header h1 { margin: 0; font-size: 1.4rem; }
+    header p { margin: 6px 0 0; font-size: 0.9rem; }
+    main { max-width: 760px; margin: 14px auto; padding: 0 12px; }
+    .card {
+      background: #fff;
+      border: 1px solid #dce5df;
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    select, button, input[type="search"] {
+      font-family: inherit;
+      border-radius: 10px;
+      border: 1px solid #dce5df;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+    }
+    button { background: #0f5132; color: #fff; border: none; font-weight: 600; }
+    button.secondary { background: #e9f2ec; color: #0f5132; }
+    .prayers-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(120px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .prayer-box {
+      background: #f7faf8;
+      border: 1px solid #dce5df;
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+    .prayer-box strong { display: block; color: #0f5132; }
+    .surah-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(130px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .surah-btn { text-align: right; background: #f7faf8; color: #1b2420; border: 1px solid #dce5df; }
+    .dhikr-item { border-bottom: 1px solid #dce5df; padding: 10px 0; }
+    .status { font-size: 0.88rem; color: #5c6b64; margin-top: 8px; }
+    nav.bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: #fff; border-top: 1px solid #dce5df;
+      display: grid; grid-template-columns: repeat(3, 1fr); z-index: 50;
+    }
+    nav.bottom-nav button {
+      background: #fff; color: #5c6b64; border-radius: 0; padding: 14px 6px;
+      border-top: 3px solid transparent;
+    }
+    nav.bottom-nav button.active {
+      color: #0f5132; border-top-color: #0f5132; background: #f4faf6;
+    }
+    .ayahs { max-height: 360px; overflow-y: auto; line-height: 2; font-size: 1.1rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>نور آدم — Noor Adam</h1>
+    <p>مواقيت الصلاة • القرآن الكريم (114 سورة) • الأذكار</p>
+  </header>
+
+  <main>
+    <section id="tab-prayer" style="display:block;">
+      <div class="card">
+        <h3>مواقيت الصلاة (المغرب)</h3>
+        <div class="row">
+          <select id="citySelect">
+            <option value="Casablanca">الدار البيضاء</option>
+            <option value="Rabat">الرباط</option>
+            <option value="Marrakech">مراكش</option>
+            <option value="Fes">فاس</option>
+            <option value="Tangier">طنجة</option>
+            <option value="Agadir">أكادير</option>
+            <option value="Oujda">وجدة</option>
+            <option value="Laayoune">العيون</option>
+          </select>
+          <button type="button" onclick="loadPrayerByCity()">تحديث</button>
+          <button type="button" class="secondary" onclick="loadPrayerByGPS()">GPS</button>
+        </div>
+        <div id="prayerStatus" class="status">جاري التحميل...</div>
+        <div id="prayersGrid" class="prayers-grid"></div>
+      </div>
+
+      <div class="card">
+        <h3>صوت الأذان</h3>
+        <input type="file" id="adhanFile" accept="audio/*" onchange="setAdhanFile(this)" />
+        <div class="row" style="margin-top:8px;">
+          <button type="button" onclick="playAdhan()">تجربة الأذان</button>
+          <button type="button" class="secondary" onclick="stopAdhan()">إيقاف</button>
+        </div>
+        <audio id="adhanAudio" controls style="width:100%; margin-top:10px;"></audio>
+        <div id="audioStatus" class="status">اختر ملفاً صوتياً.</div>
+      </div>
+    </section>
+
+    <section id="tab-quran" style="display:none;">
+      <div class="card">
+        <h3>القرآن الكريم (114 سورة)</h3>
+        <input type="search" id="surahSearch" placeholder="ابحث عن سورة..." style="width:100%;" oninput="renderSurahs(this.value)" />
+        <div id="surahList" class="surah-list"></div>
+      </div>
+      <div id="surahReaderCard" class="card" style="display:none;">
+        <div class="row" style="justify-content:space-between;">
+          <h3 id="surahTitle" style="margin:0;"></h3>
+          <button type="button" class="secondary" onclick="closeSurah()">إغلاق</button>
+        </div>
+        <div id="surahStatus" class="status"></div>
+        <div id="surahAyahs" class="ayahs"></div>
+      </div>
+    </section>
+
+    <section id="tab-adhkar" style="display:none;">
+      <div class="card">
+        <h3>الأذكار</h3>
+        <div class="row" style="margin-bottom:10px;">
+          <button type="button" id="cat-morning" onclick="renderAdhkar('morning')">الصباح</button>
+          <button type="button" class="secondary" id="cat-evening" onclick="renderAdhkar('evening')">المساء</button>
+          <button type="button" class="secondary" id="cat-afterPrayer" onclick="renderAdhkar('afterPrayer')">بعد الصلاة</button>
+        </div>
+        <div id="adhkarList"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button type="button" id="nav-prayer" class="active" onclick="switchTab('prayer')">الصلاة</button>
+    <button type="button" id="nav-quran" onclick="switchTab('quran')">القرآن</button>
+    <button type="button" id="nav-adhkar" onclick="switchTab('adhkar')">الأذكار</button>
+  </nav>
+
+  <script>
+    const SURAHS = [
+      "الفاتحة","البقرة","آل عمران","النساء","المائدة","الأنعام","الأعراف","الأنفال","التوبة","يونس",
+      "هود","يوسف","الرعد","إبراهيم","الحجر","النحل","الإسراء","الكهف","مريم","طه",
+      "الأنبياء","الحج","المؤمنون","النور","الفرقان","الشعراء","النمل","القصص","العنكبوت","الروم",
+      "لقمان","السجدة","الأحزاب","سبأ","فاطر","يس","الصافات","ص","الزمر","غافر",
+      "فصلت","الشورى","الزخرف","الدخان","الجاثية","الأحقاف","محمد","الفتح","الحجرات","ق",
+      "الذاريات","الطور","النجم","القمر","الرحمن","الواقعة","الحديد","المجادلة","الحشر","الممتحنة",
+      "الصف","الجمعة","المنافقون","التغابن","الطلاق","التحريم","الملك","القلم","الحاقة","المعارج",
+      "نوح","الجن","المزمل","المدثر","القيامة","الإنسان","المرسلات","النبأ","النازعات","عبس",
+      "التكوير","الانفطار","المطففين","الانشقاق","البروج","الطارق","الأعلى","الغاشية","الفجر","البلد",
+      "الشمس","الليل","الضحى","الشرح","التين","العلق","القدر","البينة","الزلزلة","العاديات",
+      "القارعة","التكاثر","العصر","الهمزة","الفيل","قريش","الماعون","الكوثر","الكافرون","النصر",
+      "المسد","الإخلاص","الفلق","الناس"
+    ];
+
+    const ADHKAR = {
+      morning: [
+        { text: "أصبحنا وأصبح الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له.", count: 1 },
+        { text: "اللهم بك أصبحنا، وبك أمسينا، وبك نحيا، وبك نموت، وإليك النشور.", count: 1 },
+        { text: "سبحان الله وبحمده.", count: 100 }
+      ],
+      evening: [
+        { text: "أمسينا وأمسى الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له.", count: 1 },
+        { text: "أعوذ بكلمات الله التامات من شر ما خلق.", count: 3 },
+        { text: "اللهم إني أسألك العفو والعافية في الدنيا والآخرة.", count: 1 }
+      ],
+      afterPrayer: [
+        { text: "أستغفر الله.", count: 3 },
+        { text: "اللهم أنت السلام ومنك السلام، تباركت يا ذا الجلال والإكرام.", count: 1 },
+        { text: "سبحان الله • الحمد لله • الله أكبر.", count: 33 }
+      ]
+    };
+
+    function switchTab(name) {
+      ["prayer", "quran", "adhkar"].forEach((t) => {
+        document.getElementById("tab-" + t).style.display = (t === name) ? "block" : "none";
+        document.getElementById("nav-" + t).classList.toggle("active", t === name);
+      });
+    }
+
+    function renderPrayers(timings, label) {
+      const names = [["Fajr","الفجر"],["Dhuhr","الظهر"],["Asr","العصر"],["Maghrib","المغرب"],["Isha","العشاء"]];
+      document.getElementById("prayerStatus").textContent = "المواقيت لـ " + label;
+      document.getElementById("prayersGrid").innerHTML = names
+        .map(([k, ar]) => `<div class="prayer-box"><strong>${ar}</strong><span>${timings[k] || "--:--"}</span></div>`)
+        .join("");
+    }
+
+    async function loadPrayerByCity() {
+      const city = document.getElementById("citySelect").value;
+      const status = document.getElementById("prayerStatus");
+      status.textContent = "جاري جلب المواقيت...";
+      try {
+        const res = await fetch(`https://api.aladhan.com/v1/timingsByCity?city=${encodeURIComponent(city)}&country=Morocco&method=21`);
+        const data = await res.json();
+        if (data && data.data && data.data.timings) {
+          renderPrayers(data.data.timings, city);
+        } else {
+          status.textContent = "لم يتم استلام المواقيت من الخادم.";
+        }
+      } catch (e) {
+        status.textContent = "خطأ في الاتصال بالمواقيت: " + e.message;
+      }
+    }
+
+    function loadPrayerByGPS() {
+      const status = document.getElementById("prayerStatus");
+      if (!navigator.geolocation) return loadPrayerByCity();
+      status.textContent = "جاري تحديد الموقع...";
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          try {
+            const { latitude, longitude } = pos.coords;
+            const res = await fetch(`https://api.aladhan.com/v1/timings?latitude=${latitude}&longitude=${longitude}&method=21`);
+            const data = await res.json();
+            renderPrayers(data.data.timings, "موقعك الحالي");
+          } catch (e) {
+            loadPrayerByCity();
+          }
+        },
+        () => loadPrayerByCity()
+      );
+    }
+
+    function renderSurahs(filter = "") {
+      const q = filter.trim();
+      const items = SURAHS.map((name, i) => ({ num: i + 1, name }))
+        .filter((s) => !q || s.name.includes(q) || String(s.num) === q);
+      document.getElementById("surahList").innerHTML = items
+        .map((s) => `<button type="button" class="surah-btn" onclick="openSurah(${s.num})">${s.num}. ${s.name}</button>`)
+        .join("");
+    }
+
+    async function openSurah(num) {
+      const card = document.getElementById("surahReaderCard");
+      card.style.display = "block";
+      document.getElementById("surahTitle").textContent = "سورة " + SURAHS[num - 1];
+      document.getElementById("surahStatus").textContent = "جاري تحميل الآيات...";
+      document.getElementById("surahAyahs").innerHTML = "";
+      card.scrollIntoView({ behavior: "smooth" });
+      try {
+        const res = await fetch(`https://api.alquran.cloud/v1/surah/${num}/quran-uthmani`);
+        const data = await res.json();
+        document.getElementById("surahAyahs").innerHTML = data.data.ayahs
+          .map((a) => `<span>${a.text} <b>(${a.numberInSurah})</b> </span>`)
+          .join("");
+        document.getElementById("surahStatus").textContent = "عدد الآيات: " + data.data.ayahs.length;
+      } catch (e) {
+        document.getElementById("surahStatus").textContent = "تعذر تحميل السورة: " + e.message;
+      }
+    }
+
+    function closeSurah() {
+      document.getElementById("surahReaderCard").style.display = "none";
+    }
+
+    function renderAdhkar(cat) {
+      ["morning", "evening", "afterPrayer"].forEach((c) => {
+        document.getElementById("cat-" + c).classList.toggle("secondary", c !== cat);
+      });
+      const items = ADHKAR[cat] || ADHKAR.morning;
+      document.getElementById("adhkarList").innerHTML = items.map((item, idx) => `
+        <div class="dhikr-item">
+          <p style="margin:0 0 8px;">${item.text}</p>
+          <button type="button" class="secondary" id="cnt-${cat}-${idx}" data-rem="${item.count}" onclick="decCounter(this)">
+            المتبقي: ${item.count}
+          </button>
+        </div>
+      `).join("");
+    }
+
+    function decCounter(btn) {
+      let rem = Number(btn.getAttribute("data-rem") || 0);
+      if (rem > 0) rem -= 1;
+      btn.setAttribute("data-rem", String(rem));
+      btn.textContent = rem === 0 ? "تم ✓" : "المتبقي: " + rem;
+    }
+
+    function setAdhanFile(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const audio = document.getElementById("adhanAudio");
+      audio.src = URL.createObjectURL(file);
+      document.getElementById("audioStatus").textContent = "تم اختيار: " + file.name;
+    }
+
+    function playAdhan() {
+      const audio = document.getElementById("adhanAudio");
+      if (!audio.src) {
+        document.getElementById("audioStatus").textContent = "اختر ملفاً صوتياً أولاً.";
+        return;
+      }
+      audio.play().catch(() => {
+        document.getElementById("audioStatus").textContent = "تعذر تشغيل الصوت.";
